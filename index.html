@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillTree — Pufferfish's Skills GUI Editor</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🌳</span>
+      <div>
+        <h1>SkillTree</h1>
+        <p>Pufferfish's Skills 設定 GUI エディタ</p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="category">カテゴリ</button>
+      <button class="tab" data-tab="definitions">定義 (Definitions)</button>
+      <button class="tab" data-tab="skills">スキル配置 (Skills)</button>
+      <button class="tab" data-tab="connections">接続 (Connections)</button>
+      <button class="tab" data-tab="output">JSON出力</button>
+    </nav>
+    <div class="topbar-actions">
+      <button class="btn ghost" id="btn-import">読み込み</button>
+      <button class="btn ghost" id="btn-reset">新規</button>
+      <button class="btn primary" id="btn-download">ダウンロード</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ==================== CATEGORY ==================== -->
+    <section class="panel active" id="panel-category">
+      <div class="panel-inner narrow">
+        <h2>カテゴリ全般設定 <small>(config.json &amp; category.json)</small></h2>
+        <p class="hint">スキルツリー1つ分（カテゴリ）の基本情報を設定します。</p>
+
+        <div class="field">
+          <label>カテゴリ ID <span class="req">*</span></label>
+          <input type="text" id="cat-id" placeholder="例: combat" />
+          <small>英数字とアンダースコアのみ。フォルダ名・config.json に使われます。</small>
+        </div>
+
+        <fieldset>
+          <legend>表示テキスト</legend>
+          <div class="field">
+            <label>タイトル <span class="req">*</span></label>
+            <input type="text" id="gen-title" placeholder="例: 戦闘" />
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label>文字色 (任意)</label>
+              <input type="text" id="gen-title-color" placeholder="例: #FF5555 または red" />
+            </div>
+            <div class="field checks">
+              <label><input type="checkbox" id="gen-title-bold" /> 太字</label>
+              <label><input type="checkbox" id="gen-title-italic" /> 斜体</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>説明 (任意)</label>
+            <textarea id="gen-description" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>追加説明 extra_description (任意)</label>
+            <textarea id="gen-extra" rows="2"></textarea>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>アイコン <span class="req">*</span></legend>
+          <div id="gen-icon"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>背景 background <span class="req">*</span></legend>
+          <div class="field">
+            <label>テクスチャ identifier</label>
+            <input type="text" id="bg-texture" placeholder="例: minecraft:textures/block/stone.png" />
+          </div>
+          <div class="grid3">
+            <div class="field">
+              <label>幅 width</label>
+              <input type="number" id="bg-width" value="16" />
+            </div>
+            <div class="field">
+              <label>高さ height</label>
+              <input type="number" id="bg-height" value="16" />
+            </div>
+            <div class="field">
+              <label>位置 position</label>
+              <select id="bg-position">
+                <option value="tile">tile (タイル)</option>
+                <option value="fill">fill</option>
+                <option value="fill_width">fill_width</option>
+                <option value="fill_height">fill_height</option>
+                <option value="none">none</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>動作設定</legend>
+          <div class="grid2">
+            <div class="field">
+              <label>開始ポイント starting_points</label>
+              <input type="number" id="gen-starting" value="1" />
+            </div>
+            <div class="field">
+              <label>消費ポイント上限 spent_points_limit (空=無制限)</label>
+              <input type="number" id="gen-limit" placeholder="無制限" />
+            </div>
+          </div>
+          <div class="field checks">
+            <label><input type="checkbox" id="gen-unlocked" checked /> デフォルトで解放 (unlocked_by_default)</label>
+            <label><input type="checkbox" id="gen-exclusive-root" /> ルートを排他にする (exclusive_root)</label>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <!-- ==================== DEFINITIONS ==================== -->
+    <section class="panel" id="panel-definitions">
+      <div class="split">
+        <aside class="list-pane">
+          <div class="list-head">
+            <h3>定義一覧</h3>
+            <button class="btn small primary" id="def-add">+ 追加</button>
+          </div>
+          <ul class="item-list" id="def-list"></ul>
+          <p class="hint small">定義はスキルの「テンプレート」です。複数スキルで共有できます。</p>
+        </aside>
+        <div class="edit-pane" id="def-editor">
+          <div class="empty-state">左で定義を選択するか「+ 追加」してください。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SKILLS ==================== -->
+    <section class="panel" id="panel-skills">
+      <div class="split">
+        <aside class="list-pane">
+          <div class="list-head">
+            <h3>スキル一覧</h3>
+            <button class="btn small primary" id="skill-add">+ 追加</button>
+          </div>
+          <ul class="item-list" id="skill-list"></ul>
+          <div class="canvas-tools">
+            <h4>キャンバス操作</h4>
+            <label class="toolrow"><input type="checkbox" id="snap-toggle" checked /> グリッドにスナップ</label>
+            <label class="toolrow">スナップ間隔
+              <select id="snap-size">
+                <option value="8">8</option>
+                <option value="16" selected>16</option>
+                <option value="32">32</option>
+              </select>
+            </label>
+            <div class="toolrow zoom">
+              <button class="btn small" id="zoom-out">−</button>
+              <span id="zoom-label">100%</span>
+              <button class="btn small" id="zoom-in">＋</button>
+              <button class="btn small" id="zoom-fit">全体</button>
+            </div>
+            <p class="hint small">ノードをドラッグで移動。クリックで選択・編集。</p>
+          </div>
+        </aside>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <div class="canvas-viewport" id="canvas-viewport">
+            <svg class="canvas-edges" id="canvas-edges"></svg>
+            <div class="canvas-nodes" id="canvas-nodes"></div>
+          </div>
+          <div class="canvas-hud" id="skill-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CONNECTIONS ==================== -->
+    <section class="panel" id="panel-connections">
+      <div class="panel-inner">
+        <h2>接続 (connections.json)</h2>
+        <p class="hint">スキル同士を線でつなぎます。<b>normal</b> = 解放経路、<b>exclusive</b> = 排他（片方を取ると他方が取れない）。</p>
+
+        <div class="conn-builder">
+          <select id="conn-a"></select>
+          <select id="conn-dir">
+            <option value="bidirectional">⇄ 双方向 (bidirectional)</option>
+            <option value="unidirectional">→ 単方向 (unidirectional)</option>
+          </select>
+          <select id="conn-b"></select>
+          <select id="conn-group">
+            <option value="normal">normal</option>
+            <option value="exclusive">exclusive</option>
+          </select>
+          <button class="btn primary" id="conn-add">接続を追加</button>
+        </div>
+
+        <div class="grid2 conn-lists">
+          <div>
+            <h3>normal</h3>
+            <ul class="conn-list" id="conn-list-normal"></ul>
+          </div>
+          <div>
+            <h3>exclusive</h3>
+            <ul class="conn-list" id="conn-list-exclusive"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OUTPUT ==================== -->
+    <section class="panel" id="panel-output">
+      <div class="panel-inner">
+        <h2>JSON 出力</h2>
+        <p class="hint">各ファイルを <code>config/puffish_skills/</code> 以下に配置します。詳しくは README を参照。</p>
+        <div class="out-tabs" id="out-tabs">
+          <button class="out-tab active" data-file="config">config.json</button>
+          <button class="out-tab" data-file="category">categories/&lt;id&gt;/category.json</button>
+          <button class="out-tab" data-file="definitions">definitions.json</button>
+          <button class="out-tab" data-file="skills">skills.json</button>
+          <button class="out-tab" data-file="connections">connections.json</button>
+        </div>
+        <div class="out-toolbar">
+          <span id="out-path" class="out-path"></span>
+          <button class="btn small" id="out-copy">コピー</button>
+          <button class="btn small" id="out-download-one">このファイルを保存</button>
+        </div>
+        <pre class="json-view"><code id="out-code"></code></pre>
+        <div id="out-problems" class="problems"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Import modal -->
+  <div class="modal" id="import-modal" hidden>
+    <div class="modal-box">
+      <h3>JSON 読み込み</h3>
+      <p class="hint">対象ファイルを選び、内容を貼り付けて読み込みます。</p>
+      <select id="import-type">
+        <option value="category">category.json (全般)</option>
+        <option value="definitions">definitions.json</option>
+        <option value="skills">skills.json</option>
+        <option value="connections">connections.json</option>
+      </select>
+      <textarea id="import-text" rows="12" placeholder='{ ... }'></textarea>
+      <div class="modal-actions">
+        <button class="btn ghost" id="import-cancel">キャンセル</button>
+        <button class="btn primary" id="import-confirm">読み込む</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="js/serialize.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
